@@ -1,0 +1,4 @@
+regime,params,cv_train_rmse,cv_val_rmse,full_train_rmse,test_rmse
+no_pruning,"max_depth=None, min_samples_split=2, min_samples_leaf=1, ccp_alpha=0.0",0.0,59.24317235663706,0.0,68.63911727937558
+pre_pruning_best,"max_depth=8, min_samples_split=20, min_samples_leaf=8, ccp_alpha=0.0",41.03094442892613,43.67006152861146,41.22789727437866,47.94318165774769
+post_pruning_best,"max_depth=None, min_samples_split=2, min_samples_leaf=1, ccp_alpha=1.0",34.01108265263479,49.27299601184834,36.54653487258324,54.43979584811028

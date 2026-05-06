@@ -1,0 +1,345 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage{ctex}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\newlength{\listsepval}
+\setlength{\listsepval}{0.5\baselineskip}
+\setlist[itemize,enumerate]{itemsep=\listsepval, parsep=0pt, topsep=0pt, partopsep=0pt}
+\setlength{\parskip}{\listsepval}
+\setmonofont{Consolas}
+
+
+
+\begin{document}
+
+\sloppy
+\allowdisplaybreaks
+
+\section{简答题}
+
+\subsection{}
+
+交叉熵衡量两个概率分布之间的差异，定义为 $H(p, q) = -\sum_x p(x) \log q(x)$，其中 $p$ 是真实分布，$q$ 是预测分布。交叉熵越小，说明预测分布与真实分布越接近。从概率建模的角度，交叉熵是类别分布下最大似然估计的直接结果；从优化性质的角度，交叉熵相比绝对值损失函数具有更好的梯度性质。
+
+\subsection{}
+
+相比线性模型，多层感知机通过引入非线性激活函数获得了捕捉非线性关系的能力，且通过堆叠隐藏层可以进一步增强表达能力。窄而深的神经网络相较浅而宽的神经网络，能够重新组合浅层特征，从而天然支持函数的层次化复合；但梯度信号在深层网络中可能因数值不稳定导致消失或爆炸。
+
+\subsection{}
+
+卷积的定义是对两个函数 $f$ 和 $g$，先将核函数 $g$ 进行翻转，再进行平移和积分（或求和）；而互相关则不进行核翻转，直接滑动核函数计算内积。在卷积神经网络中，卷积核实际上进行的是互相关操作，这种实现方式在实践中仍然被称为“卷积”的主要原因是 Yann LeCun 最初提出卷积神经时是想借用“卷积”这个概念来强调参数共享和局部连接的核心思想。
+
+\subsection{}
+
+在不使用 Batch Normalization 的情况下，梯度累计法和大批量法近似等价；但通常训练时都会使用 Batch Normalization，此时梯度累计法的两个小批次归一化后的值和大批量法归一化后的值可能不相同，因此不能严格保证训练得到的模型参数和效果一致。
+
+\subsection{}
+
+一方面，残差连接在深层网络连乘的梯度信号中引入了恒等映射路径，缓解了梯度消失问题；另一方面，引入残差后，网络的优化目标变为学习残差函数，这通常比直接学习原始映射更容易。准确的来说，残差连接并没有让梯度消失现象完全消失，而是通过提供梯度高速路解决了深层网络难以训练的问题。
+
+\section{解答题}
+
+\subsection{卷积神经网络}
+
+\subsubsection{}
+
+\begin{equation*}
+    3\times 3\times 5=45.
+\end{equation*}
+
+\subsubsection{}
+
+$\frac{55-5}{2}+1=26$，故经过卷积层后，输出特征图的尺寸为 $26\times 26\times 3$；最大池化层的输出尺寸为 $13\times 13\times 3$。
+
+\subsubsection{}
+
+\begin{equation*}
+    26\times 26\times 3+1024=3052.
+\end{equation*}
+
+\subsubsection{}
+
+ReLU 函数、Sigmoid 函数。ReLU 函数是分段线性的，无界、有尖点，适合用于深度网络的中间层和需要稀疏特征的场景；Sigmoid 函数是非线性的，平滑、有界，概率解释强但梯度消失问题严重，适合用于二分类问题的输出层。
+
+\subsection{注意力机制}
+
+首先说明一个问题：\textbf{$q,k,v$ 向量都应该是行向量}。
+
+因为如果 $q,k,v$ 是列向量，那么 $Q=\begin{bmatrix}q_1 & q_2 & \cdots & q_n\end{bmatrix}$，$K=\begin{bmatrix}k_1 & k_2 & \cdots & k_n\end{bmatrix}$ 都是 $d\times n$ 的矩阵，这样 $QK^T$ 的结果是一个 $d\times d$ 的矩阵，而注意力矩阵应当是 $n\times n$ 的。
+
+相反，当 $q,k,v$ 为行向量时，$Q=\begin{bmatrix}q_1\\q_2\\\vdots\\q_n\end{bmatrix}$，$K=\begin{bmatrix}k_1\\k_2\\\vdots\\k_n\end{bmatrix}$ 都是 $n\times d$ 的矩阵，这样 $QK^T$ 的结果才是一个 $n\times n$ 的注意力矩阵。随后使用 Softmax 函数和 $\sqrt{d}$ 对 $QK^T$ 的\textbf{每一行}进行归一化，再乘以 $V=\begin{bmatrix}v_1\\v_2\\\vdots\\v_n\end{bmatrix}$，得到 $n\times d$ 的输出矩阵 $Y=\begin{bmatrix}y_1\\y_2\\\vdots\\y_n\end{bmatrix}$。
+
+作业文档和讲义中都出现了同样的错误。本题后续将采用正确的行向量形式进行计算。
+
+\subsubsection{}
+
+记 $a_{ij}=\frac{1}{\sqrt{d}}q_ik_j^T,\alpha_{ij}=\text{Softmax}(a_{ij};a_{i1},\cdots,a_{ii})$。
+
+\begin{equation*}
+    y_1=\alpha_{11}v_1.
+\end{equation*}
+
+\begin{equation*}
+    y_2=\alpha_{21}v_1+\alpha_{22}v_2.
+\end{equation*}
+
+\begin{equation*}
+    y_3=\alpha_{31}v_1+\alpha_{32}v_2+\alpha_{33}v_3.
+\end{equation*}
+
+\subsubsection{}
+
+取 $q_3=[0,1,0,0]$。
+
+\begin{equation*}
+    y_3=\frac{e^{0.5}}{e^{0.5}+e^{0}+e^{-0.5}}v_1+\frac{e^{0}}{e^{0.5}+e^{0}+e^{-0.5}}v_2+\frac{e^{-0.5}}{e^{0.5}+e^{0}+e^{-0.5}}v_3.
+\end{equation*}
+
+\subsubsection{}
+
+取 $q_4=[0.5,0,-0.5,-0.5]$。记 $y_4=[y_{41},y_{42}]$，其中 $y_{41},y_{42}$ 分别各有两个分量；对 $v$ 向量同理。
+
+\begin{align*}
+    y_{41}&=\frac{e^{0}}{e^{0}+e^{\frac{\sqrt{2}}{4}}+e^{0}+e^{-\frac{\sqrt{2}}{4}}}v_{11}\\&+\frac{e^{\frac{\sqrt{2}}{4}}}{e^{0}+e^{\frac{\sqrt{2}}{4}}+e^{0}+e^{-\frac{\sqrt{2}}{4}}}v_{21}\\&+\frac{e^{0}}{e^{0}+e^{\frac{\sqrt{2}}{4}}+e^{0}+e^{-\frac{\sqrt{2}}{4}}}v_{31}\\&+\frac{e^{-\frac{\sqrt{2}}{4}}}{e^{0}+e^{\frac{\sqrt{2}}{4}}+e^{0}+e^{-\frac{\sqrt{2}}{4}}}v_{41}.
+\end{align*}
+
+\begin{align*}
+    y_{42}&=\frac{e^{\frac{\sqrt{2}}{4}}}{e^{\frac{\sqrt{2}}{4}}+e^{-\frac{\sqrt{2}}{2}}+e^{\frac{\sqrt{2}}{4}}+e^{\frac{\sqrt{2}}{2}}}v_{12}\\&+\frac{e^{-\frac{\sqrt{2}}{2}}}{e^{\frac{\sqrt{2}}{4}}+e^{-\frac{\sqrt{2}}{2}}+e^{\frac{\sqrt{2}}{4}}+e^{\frac{\sqrt{2}}{2}}}v_{22}\\&+\frac{e^{\frac{\sqrt{2}}{4}}}{e^{\frac{\sqrt{2}}{4}}+e^{-\frac{\sqrt{2}}{2}}+e^{\frac{\sqrt{2}}{4}}+e^{\frac{\sqrt{2}}{2}}}v_{32}\\&+\frac{e^{\frac{\sqrt{2}}{2}}}{e^{\frac{\sqrt{2}}{4}}+e^{-\frac{\sqrt{2}}{2}}+e^{\frac{\sqrt{2}}{4}}+e^{\frac{\sqrt{2}}{2}}}v_{42}.
+\end{align*}
+
+\subsubsection{}
+
+\begin{equation*}
+    y_3=\frac{1}{2}[4,0,0]+\frac{1}{4}[0,4,0]+\frac{1}{4}[0,0,0]=[2,1,0].
+\end{equation*}
+
+\begin{equation*}
+    \frac{e^{\frac{2}{T}}}{e^{\frac{2}{T}}+e^{\frac{1}{T}}+e^{0}}\leq \frac{1}{2}\Rightarrow T\geq \frac{1}{\ln(\frac{1+\sqrt{5}}{2})}\approx 2.08.
+\end{equation*}
+
+\subsection{感知机的收敛保证}
+
+设 $I$ 是算法收敛前所有更新了 $\omega$ 的样本集合。记 $|I|=M$。
+
+\begin{align*}
+    M\gamma&\leq \sum_{t\in I} y_t\omega^{*T}x_t\leq ||\sum_{t\in I} y_tx_t|| & (\text{Cauchy-Schwarz})\\
+    &=||\sum_{t\in I} (\omega_{t}-\omega_{t-1})|| &(\text{update rule})\\
+    &=||\omega_{M}||\\
+    &=\sqrt{\sum_{t\in I}(||\omega_{t}||^2-||\omega_{t-1}||^2)} \\
+    &=\sqrt{\sum_{t\in I}(||\omega_{t-1}+y_tx_t||^2-||\omega_{t-1}||^2)}&(\text{update rule})\\
+    &=\sqrt{\sum_{t\in I}(2y_t\omega_{t-1}^Tx_t+||x_t||^2)}\\
+    &\leq \sqrt{\sum_{t\in I}||x_t||^2} & (\text{update rule}: y_t\omega_{t-1}^Tx_t\leq 0)\\
+    &\leq \sqrt{M}\\
+    &\Rightarrow M\leq \frac{1}{\gamma^2}.
+\end{align*}
+
+\section{基于 Causal Transformer 的 World Model}
+
+\subsection{数据理解与建模目标}
+
+本作业中 world model 的输入是历史状态--动作序列，即 $(s_1,a_1,s_2,a_2,\ldots,s_T)$，其中 $s_t\in\mathbb{R}^{d_s}$ 表示第 $t$ 个时刻的环境状态，$a_t\in\mathbb{R}^{d_a}$ 表示第 $t$ 个时刻执行的动作；输出是下一时刻状态的预测 $\hat{s}_{t+1}\in\mathbb{R}^{d_s}$。
+
+对单步监督学习样本而言，输入与标签为 $x_t=(s_t,a_t),y_t=s_{t+1}$；在序列建模形式下，模型学习的映射为 $\hat{s}_{t+1}=f_\theta(s_1,a_1,s_2,a_2,\ldots,s_t,a_t),t=1,\ldots,T-1$。
+
+该任务中的状态变化不仅取决于当前状态和动作，也受到此前动作与接触过程的影响。若仅使用 MLP 处理单个 $(s_t,a_t)$，模型只能学习局部的一步映射，难以显式利用历史轨迹中的上下文信息。RNN 和 Transformer 都能对历史序列建模，其中 Causal Transformer 通过因果掩码保证第 $t$ 个位置只能访问过去和当前信息，因此既符合动力学预测的因果顺序，也更适合捕捉较长时间范围内的依赖关系。
+
+\subsection{模型实现}
+
+代码见 \texttt{dataset.py,model.py,train.py}。训练集与测试集的误差变化曲线如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{train_test_mse_curve.png}
+\end{figure}
+
+\subsection{多步滚动预测}
+
+使用如下指令进行多步滚动预测：
+
+\begin{verbatim}
+python train.py --do-rollout --rollout_max_steps 16 \
+    --save_rollout_dir rollout_outputs
+\end{verbatim}
+
+每条 rollout 的逐步 MSE 和所有轨迹的平均误差趋势如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{rollout_error_accumulation.png}
+\end{figure}
+
+可见，多步滚动预测中的误差具有明显的累积趋势。这说明模型在单步预测中可以给出较准确的下一状态，但在 rollout 时每一步都把上一时刻的预测状态作为下一步输入，前面的小误差会改变后续输入分布，并被后续预测继续放大。
+
+优先观察 Door 相关维度，第 0 条轨迹中真实状态序列与预测状态序列的对比如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{rollout_state_comparison_episode_000.png}
+\end{figure}
+
+可见，预测轨迹中门闩、门轴角度和开门标记随着时间步推进逐渐偏离真实值，尤其是门闩和门轴相关维度出现了单调漂移。这说明当前模型已经学习到了一定的局部状态转移规律，但长时间预测仍然不够稳定。该现象是 world model 中较典型的 exposure bias：训练时模型主要看到真实历史状态，测试 rollout 时却看到自己生成的历史状态，因此即使单步误差不大，多步预测仍然可能迅速偏离真实轨迹。
+
+\subsection{反事实预测}
+
+使用如下指令进行反事实预测：
+
+\begin{verbatim}
+python train.py --extra_test_dataset_id D4RL/door/cloned-v2 \
+    --extra_test_episodes 10
+\end{verbatim}
+
+实验结果如下：
+
+\begin{verbatim}
+Best/Test | test_mse=0.015374
+Extra/Test | dataset=D4RL/door/cloned-v2 | mse=0.164363
+Rollout/Test | rollout_mse=0.267532 | one_step_mse=0.007711
+\end{verbatim}
+
+可见，模型在 Door-Clone 数据集上的额外测试误差约为 expert 测试误差的 10 倍以上。这说明模型对训练分布附近的 expert 轨迹拟合较好，但迁移到 clone 轨迹时泛化能力明显下降。
+
+该现象的主要原因是分布偏移。模型训练数据来自 expert 策略，状态和动作集中在较高质量的轨迹附近；clone 数据则来自模仿策略或质量较低的策略，可能偏离 expert 分布。由于 world model 学到的是训练分布上的近似，当输入落到训练集中较少出现的区域时，预测误差会显著增大。这也解释了为什么 one-step MSE 可以较低，而 rollout MSE 仍然较高：单步预测在真实状态附近进行，而长时间 rollout 和 clone 测试都会把模型推向更偏离训练分布的状态区域。
+
+\subsection{*可视化}
+
+为了获得更好的可视化结果，对 \texttt{visualize.py} 做了如下改进：
+
+\begin{itemize}
+    \item 新增了 rollout 误差累积图：对每条轨迹计算每个时间步的状态向量 MSE，并画出所有 episode 的单独曲线、平均曲线和标准差区域。
+    \item 新增了真实状态与预测状态的关键维度对比图和叠加动画：优先展示 Door 任务中较有解释性的维度，同时在最后一行画出每一步的状态 $L_2$ 误差。
+\end{itemize}
+
+使用如下命令运行：
+
+\begin{verbatim}
+python visualize.py --rollout_dir rollout_outputs \
+    --output_dir ../doc --max_steps 16 \
+    --comparison_name rollout_state_comparison_improved.png \
+    --error_name rollout_error_accumulation_improved.png \
+    --gif_name rollout_overlay.gif --no_show
+\end{verbatim}
+
+该命令会在报告目录下生成新的误差累积图、关键维度对比图和预测--真实叠加动画。误差累积图用于判断 rollout 是否随时间步变差；关键维度对比图用于定位误差主要来自哪些状态变量；动画则把真实手掌轨迹和预测手掌轨迹画在同一个 $x$-$z$ 平面中，便于直观看到模型预测轨迹从哪一步开始偏离真实轨迹。
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{rollout_error_accumulation_improved.png}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{rollout_state_comparison_improved.png}
+\end{figure}
+
+\section{深度学习与 AlphaZero}
+
+\subsection{}
+
+使用 MLP 模型的 AlphaZero 算法训练过程中对 Random Player 的胜率和训练过程的 elo 分数曲线如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{eval_vs_random.png}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{elo.png}
+\end{figure}
+
+\subsection{}
+
+代码见 \texttt{/example\_net.py} 的 \texttt{MyNet} 。输入一个 batch 的棋盘，形状为 $B\times 1\times 7\times 7$；随后通过三个残差卷积层，每层主分支卷积核大小为 $3\times 3$，使用 Batch Normalization 和 ReLU 激活函数，\texttt{padding=1} 以保持空间尺寸不变。第一层残差块将通道数从 $1$ 升到 $C=\texttt{config.num\_channels}$，因此 shortcut 分支使用 $1\times 1$ 卷积做通道投影；后两个残差块的输入和输出都是 $C$ 个通道，shortcut 分支直接使用恒等映射。卷积层后将特征展平为 $B\times C\times 7\times 7$ 的向量，再分成两个 head：policy head 经过全连接层后接线性模型输出 $49$ 个动作的 \texttt{log\_softmax}，value head 经过全连接层后接线性模型使用 \texttt{tanh} 输出 $[-1,1]$ 范围内的局面价值。全连接层均使用 ReLU 激活函数和 Dropout 正则化。
+
+整体结构如下：
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        font=\small,
+        node distance=0.9cm and 1.1cm,
+        block/.style={draw, rounded corners, align=center, minimum width=3.1cm, minimum height=0.8cm},
+        head/.style={draw, rounded corners, align=center, minimum width=2.6cm, minimum height=0.8cm},
+        arrow/.style={-{Latex[length=2mm]}, thick}
+    ]
+        \node[block] (input) {Input\\$B\times 1\times 7\times 7$};
+        \node[block, below=of input] (r1) {Residual Block 1\\$3\times3$: $1\rightarrow C$\\shortcut: $1\times1$};
+        \node[block, below=of r1] (r2) {Residual Block 2\\$3\times3$: $C\rightarrow C$\\shortcut: identity};
+        \node[block, below=of r2] (r3) {Residual Block 3\\$3\times3$: $C\rightarrow C$\\shortcut: identity};
+        \node[block, below=of r3] (flat) {Flatten\\$B\times (C\cdot 7\cdot 7)$};
+        \node[head, below left=of flat] (pfc) {Policy FC\\ReLU + Dropout};
+        \node[head, below right=of flat] (vfc) {Value FC\\ReLU + Dropout};
+        \node[head, below=of pfc] (pout) {Linear + log softmax\\$B\times 49$};
+        \node[head, below=of vfc] (vout) {Linear + tanh\\$B\times 1$};
+
+        \draw[arrow] (input) -- (r1);
+        \draw[arrow] (r1) -- (r2);
+        \draw[arrow] (r2) -- (r3);
+        \draw[arrow] (r3) -- (flat);
+        \draw[arrow] (flat) -- (pfc);
+        \draw[arrow] (flat) -- (vfc);
+        \draw[arrow] (pfc) -- (pout);
+        \draw[arrow] (vfc) -- (vout);
+    \end{tikzpicture}
+    \caption{\texttt{MyNet} 的三残差卷积块策略--价值网络结构。}
+\end{figure}
+
+这样设计的理由是：围棋落子价值依赖局部空间结构，如相邻棋子、局部连接等。相比直接把棋盘展平成向量的 MLP，卷积层通过局部感受野和参数共享更自然地提取二维棋盘特征。
+
+\subsection{}
+
+使用参数 \texttt{num\_channels=32, dropout=0.3, linear\_hidden=[128, 128]} 进行训练，结果如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{eval_vs_random1.png}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{elo1.png}
+\end{figure}
+
+\subsection{}
+
+代码见 \texttt{pit\_puct\_mcts.py}。对局结果如下：
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth]{image.png}
+\end{figure}
+
+\subsection{*附加题}
+
+根据前三次作业，已有结论：
+
+\begin{itemize}
+    \item ResNet 强于 MLP。
+    \item Linear 强于 UCTMCTS。
+    \item AlphaBetaHeuristic 强于 UCTMCTS。
+    \item UCTMCTS 强于 AlphaBeta。
+    \item 上述所有模型强于 Random。
+\end{itemize}
+
+还需要进行以下两组实验以确定所有模型之间的相对强弱关系：
+
+\begin{itemize}
+    \item MLP vs Linear
+    \item Linear vs AlphaBetaHeuristic
+\end{itemize}
+
+另外，本人的围棋水平约为 10 级（仅上过一学期清华的围棋课），执黑与 ResNet 对局时大多数情况下能把 ResNet 吃到一个子都不剩；执白时即使不贴目也能轻松取胜。可见在当前的计算资源花销下 AI 模型的水平仍然远低于人类初学者。
+
+
+
+\end{document}

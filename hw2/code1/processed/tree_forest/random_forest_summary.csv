@@ -1,0 +1,2 @@
+model,params,cv_train_rmse,cv_val_rmse,full_train_rmse,test_rmse
+random_forest_best,"n_estimators=300, max_features=sqrt",15.264672837519806,41.18512192142153,15.244899078966561,45.82654669566157

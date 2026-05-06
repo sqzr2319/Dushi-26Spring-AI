@@ -1,0 +1,355 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage{ctex}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\newlength{\listsepval}
+\setlength{\listsepval}{0.5\baselineskip}
+\setlist[itemize,enumerate]{itemsep=\listsepval, parsep=0pt, topsep=0pt, partopsep=0pt}
+\setlength{\parskip}{\listsepval}
+\setmonofont{Consolas}
+
+
+
+\begin{document}
+
+\sloppy
+\allowdisplaybreaks
+
+\section{简答题}
+
+\subsection{}
+
+(a) K较小时，偏差较大，因为实际训练所用的数据量明显小于训练集总量；方差较大，因为每次训练所用的数据差异较大，训练得到的模型区别较大。K较大时，偏差较小，因为实际训练所用的数据基本等于全体训练集；方差较大，因为每次训练所用的数据基本相同，得到的模型基本相同，因此对数据中的离群点做预测时会极其敏感。
+
+(b) 不总是最优选择。从模型稳定性的角度，如(a)所述，留一交叉验证对离群点极其敏感；从计算成本的角度，留一交叉验证需要训练N次模型，成本极高。
+
+\subsection{}
+
+(a) L1正则化的约束区域是菱形，损失函数的等高线第一次碰到约束区域的边界时容易碰到尖点，形成稀疏解；L2正则化的约束区域是圆形，触碰点往往不在坐标轴上。
+
+(b) 如(a)所述，需要降维或高可解释性时更适合L1正则化；绝大多数特征都有用或需要稳定梯度信号时更适合L2正则化。
+
+\subsection{}
+
+(a) 其一，每棵树的训练数据从原始训练集中有放回地随机抽取，使得每棵树的训练数据不同；其二，每棵树使用随机选择的特征子集进行训练，使得每棵树的训练特征不同。
+
+(b) 推导如下：
+
+\begin{align*}
+    \text{Var}\left(\frac{1}{B}(x_1+\cdots+x_B)\right) &= \frac{1}{B^2}\text{Var}(x_1+\cdots+x_B) \\
+    &= \frac{1}{B^2}\text{Cov}(x_1+\cdots+x_B, x_1+\cdots+x_B) \\
+    &= \frac{1}{B^2}[B\text{Var}(x) + B(B-1)\text{Cov}(x_i, x_j)] \\
+    &= \frac{1}{B^2}[B\sigma^2 + B(B-1)\rho\sigma^2] \\
+    &= \left(\rho+\frac{1-\rho}{B}\right)\sigma^2\\
+    &\to \rho\sigma^2 \quad (B\to\infty)
+\end{align*}
+
+可见 $B\to\infty$ 时随机森林的方差与树之间的相关性成正比，因此需要降低相关性。
+
+\subsection{}
+
+(a) $V^\pi(s)$ 的定义就是 $E_\pi[G_t|S_t=s]$，由于样本均值是总体均值的无偏估计量，因此 MC 方法是无偏的。方差较大的原因其一是轨迹较长时 $G_t$ 本身的方差有很强的累加效应，其二是不同轨迹的长度可能差别很大，导致 $G_t$ 之间差别很大。
+
+(b) 偏差的来源是初始化时 $V(s)$ 的值和真值 $V^\pi(s)$ 就不相同，之后使用 $V(s)$ 来更新 $V(s^\prime)$ 时这一偏差会被传递下去；相较 MC 方法降低了方差是因为 TD 方法只考虑一步，削弱了轨迹长度对方差的累加效应。
+
+(c) 从数据利用效率上，在没有终止状态或轨迹很长的环境中 TD 方法有显著优势；从在线学习能力上，MC 方法需要等待完整轨迹结束才能更新，而 TD 方法可以在每一步更新，因此更适合在线学习。
+
+\subsection{}
+
+(a) 异策略学习指目标策略和行为策略不同的学习方式。Q-learning 中目标策略是选择最大 Q 值的贪心策略，行为策略是 $\epsilon$-贪心策略。和策略方法相比，异策略方法的优势是可以使用经验回放，以及可以离线学习。
+
+(b) 训练不稳定的核心原因是神经网络是一个全局函数逼近器，更新一个状态动作对的 Q 值可能会影响到其他状态动作对，这就导致：从样本相关性上，由于轨迹数据天生具有相关性，训练时容易过拟合；从目标非平稳性上，由于目标 Q 值也会随着网络参数的更新而改变，训练时容易发散。
+
+(c) 经验回放通过从缓冲区中随机均匀抽取一个小批量样本降低样本间相关性；固定 Q 目标通过维护一个不参与梯度更新只用来计算 TD 目标值的目标网络降低目标非平稳性。
+
+\section{ID3 算法的次优性}
+
+\subsection{}
+
+第一层：第一个特征信息增益为 $-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2}-\frac{3}{4}(-\frac{1}{3}\log\frac{1}{3}-\frac{2}{3}\log\frac{2}{3})=0.311$；第二个特征信息增益为 $-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})-\frac{1}{2}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})=0$；第三个特征信息增益为 $-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})-\frac{1}{2}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})=0$。选择第一个特征。
+
+第二层：第一个特征为 0 的子树无需继续划分；第一个特征为 1 的子树，第二个特征信息增益为 $-\frac{1}{3}\log\frac{1}{3}-\frac{2}{3}\log\frac{2}{3}-\frac{2}{3}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})=0.252$；第三个特征信息增益为 $-\frac{1}{3}\log\frac{1}{3}-\frac{2}{3}\log\frac{2}{3}-\frac{2}{3}(-\frac{1}{2}\log\frac{1}{2}-\frac{1}{2}\log\frac{1}{2})=0.252$。选择第二或第三个特征。
+
+无论在第二层选择第二还是第三个特征，都存在一个 $\{0,1\}$ 叶子。这两个训练样本至少有一个被错误分类。
+
+\subsection{}
+
+第一层选择第二个特征，第二层对两个子树都选择第三个特征。此时训练误差为0。
+
+\section{发动机剩余使用寿命预测}
+
+\subsection{}
+
+数据预处理策略如下：
+
+\begin{enumerate}
+    \item \textbf{RUL 标签构造}：
+    对训练集每个发动机，计算其最大周期 $y_{\max}$，并令
+    $\mathrm{RUL}=y_{\max}-y$；
+    对测试集先同样计算 $y_{\max}-y$，再叠加 \texttt{RUL.txt} 中对应发动机偏移量，得到最终测试标签。
+    \item \textbf{弱信息/近恒定特征剔除}：
+    剔除 setting\_1, setting\_2, setting\_3, s\_1, s\_5, s\_6, s\_10, s\_16, s\_18, s\_19，保留 14 个传感器特征
+    s\_2,s\_3,s\_4,s\_7,s\_8,s\_9,s\_11,s\_12,s\_13,s\_14,s\_15,s\_17,s\_20,s\_21。
+    \item \textbf{数值特征缩放}：
+    在每次训练/验证划分中，用训练子集统计量做标准化（减均值除标准差）。
+    \item \textbf{固定随机种子划分}：
+    采用 5 折交叉验证，训练集与验证集 RMSE 取 5 折平均，随机种子固定为 42。
+\end{enumerate}
+
+\subsection{}
+
+普通线性回归基线模型采用 5 折交叉验证，并使用 RMSE 作为评估指标。实验结果：训练 RMSE=44.6635，验证 RMSE：44.7084。
+
+\subsection{}
+
+(a) 在验证集上调参后，Lasso 与 Ridge 的结果如下：
+
+\begin{itemize}
+    \item Lasso 最优 $\alpha=0.01$：测试 RMSE = 48.3719
+    \item Ridge 最优 $\alpha=100$：测试 RMSE = 48.3755
+\end{itemize}
+
+两者在测试集上非常接近，Lasso 略优于 Ridge，但差异很小。
+
+(b) L1 正则化和 L2 正则化的几何本质差异见 1.2(a)。在本任务中，14 个传感器特征之间存在一定相关性，Lasso 的优势是可进行隐式特征选择、提升可解释性；Ridge 的优势是对共线特征更稳定、参数波动更小。由于本任务保留的 14 个特征都具有一定信息，二者性能接近属于合理现象。
+
+\subsection{}
+
+(a) Decision Tree Regressor 三种设置的对比如下：
+
+\begin{itemize}
+    \item 不剪枝：训练 RMSE = 0.0000，验证 RMSE = 59.2432，测试 RMSE = 68.6391
+    \item 预剪枝最优 \texttt{max\_depth=8, min\_samples\_split=20}：训练 RMSE = 41.0309，验证 RMSE = 43.6701，测试 RMSE = 47.9432
+    \item 后剪枝最优 \texttt{ccp\_alpha=1.0}：训练 RMSE = 34.0111，验证 RMSE = 49.2730，测试 RMSE = 54.4398
+\end{itemize}
+
+本实验中，预剪枝效果最好，后剪枝次之，不剪枝最差。
+
+(b) 单棵决策树容易过拟合，核心原因是模型可通过不断分裂把训练样本直接记住，导致训练误差极低但泛化误差较高。结合  Bias-Variance 权衡，剪枝帮助缓解过拟合本质上是通过略微增加偏差来显著降低方差，从而提升泛化能力。
+
+\subsection{}
+
+(a) 随机森林在验证集上对 \texttt{n\_estimators} 与 \texttt{max\_features} 做网格实验，最优配置 \texttt{n\_estimators=300, max\_features=sqrt}：训练 RMSE=15.2647，验证 RMSE=41.1851，测试 RMSE=45.8265。
+
+关键超参数影响：
+
+\begin{itemize}
+    \item \texttt{n\_estimators} 从50增大至300时平均验证 RMSE 由 41.6685 降至 41.2915。
+    \item \texttt{max\_features} 取 \texttt{sqrt/log2} 优于 1.0。
+\end{itemize}
+
+(b) 随机森林相比单棵决策树具有更好的泛化性能。原因是随机森林增加了单棵决策树之间的多样性，见 1.3(a)。
+
+\subsection{}
+
+本实验统一采用 $K=5$ 折交叉验证进行模型选择与超参数调优（固定随机种子 42）。
+
+关键超参数影响如下：
+
+\begin{itemize}
+    \item 线性正则化强度：Lasso 在 $\alpha=0.01$ 达到最佳验证 RMSE；当 $\alpha$ 增至 10 后验证 RMSE 从 44.7084 上升至 46.7062。
+    \item 随机森林树数：\texttt{n\_estimators} 从 50 提升到 300 时，验证 RMSE 稳定下降。
+\end{itemize}
+
+\subsection{}
+
+不同模型结果对比如下（按测试 RMSE 由优到劣）：
+
+\begin{enumerate}
+    \item Random Forest（45.8265）
+    \item Decision Tree（预剪枝，47.9432）
+    \item Linear Regression（48.3701）
+    \item Lasso（48.3719）
+    \item Ridge（48.3755）
+    \item Decision Tree（后剪枝，54.4398）
+    \item Decision Tree（不剪枝，68.6391）
+\end{enumerate}
+
+线性模型偏差较大但方差小，表现稳定；单棵树容量高且方差大，需通过剪枝控制；随机森林通过多树集成显著降低方差，因此在该任务上取得最佳泛化性能。
+
+\subsection{}
+
+最终选择模型为 Random Forest Regressor（\texttt{n\_estimators=300, max\_features=sqrt}），依据是其验证集和测试集 RMSE 均为各候选模型中最优。最终模型在测试集上的预测结果图如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{final_model_predActual_style.png}
+\end{figure}
+
+每个发动机的预测结果由所有 \texttt{RUL\_pred-RUL\_true} 的平均值加上 \texttt{RUL.txt} 中对应发动机的 RUL 计算得到，因此存在部分负值。
+
+\section{线性模型与 AlphaGoZero}
+
+\subsection{}
+
+记 $u_i = x_i^\top w_v + b_v$，则 $v_i = \tanh(u_i)$。
+
+先对单样本链式求导：
+
+\begin{align*}
+\frac{\partial L}{\partial v_i} &= \frac{2}{B}(v_i-z_i),\\
+\frac{\partial v_i}{\partial u_i} &= 1-\tanh^2(u_i)=1-v_i^2,\\
+\delta_i:=\frac{\partial L}{\partial u_i} &= \frac{2}{B}(v_i-z_i)(1-v_i^2).
+\end{align*}
+
+因此对参数的梯度为
+
+\begin{align*}
+\nabla_{w_v}L_{\text{value}} &= \sum_{i=1}^{B}\delta_i x_i 
+= X^\top\delta,\\
+\frac{\partial L_{\text{value}}}{\partial b_v} &= \sum_{i=1}^{B}\delta_i,
+\end{align*}
+
+其中 $\delta=[\delta_1,\ldots,\delta_B]^\top\in\mathbb{R}^{B\times 1}$。
+
+\subsection{}
+
+代码见 \texttt{model/linear\_model.py}。使用 \texttt{check\_grad} 函数进行验证，结果如下：
+
+\begin{itemize}
+    \item Gradient of $w_v$：Mean Error = 0.000001, Max Error = 0.000001
+    \item Gradient of $b_v$：Mean Error = 0.000000, Max Error = 0.000000
+    \item Gradient of $w_\pi$：Mean Error = 0.000000, Max Error = 0.000000
+    \item Gradient of $b_\pi$：Mean Error = 0.000000, Max Error = 0.000000
+\end{itemize}
+
+说明梯度计算正确。
+
+\subsection{}
+
+代码见 \texttt{mcts/puct\_mcts.py}。
+
+\subsection{}
+
+代码见 \texttt{alphazero.py}。选取以下参数进行训练：
+
+\begin{itemize}
+    \item \texttt{n\_train\_iter=50,n\_match\_train=20,n\_match\_update=20}
+    \item \texttt{n\_match\_eval=20,max\_queue\_length=160000,update\_threshold=0.500}
+    \item \texttt{n\_search=240,temperature=1.0,C=1.0}
+    \item \texttt{epochs=10,batch\_size=128,lr=0.0001,weight\_decay=0.001}
+\end{itemize}
+
+\textbf{由于 Random Player 过弱，选择 UCT Player（\texttt{n\_search=64}）作为 Baseline。}训练过程中对的胜率/不输率变化的折线图如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{eval_vs_random.png}
+\end{figure}
+
+\subsection{}
+
+将 \texttt{n\_search} 从 240 调整为 120，其他参数保持不变，折线图如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{eval_vs_random_1.png}
+\end{figure}
+
+可见，\texttt{n\_search} 减半后，训练初期胜率和不输率明显下降，但随着训练进行，差距逐渐缩小，最终在迭代末期两者表现趋近。这说明搜索次数对初期性能影响较大，但随着模型能力提升，较少的搜索次数也能取得不错的结果。
+
+\subsection{}
+
+我选取的基函数由以下几类特征组成：
+
+\begin{itemize}
+    \item 原始分量。
+    \item 多项式与交互项：平方项（如 $\text{board}^2$、$\text{liberty}^2$）以及交互项（如 $\text{board}\cdot\text{liberty}$、$\text{board}\cdot\text{pressure}$，其中 $\text{pressure}=\text{neigh\_self}-\text{neigh\_opp}$）。
+    \item 局部分数：构造局部分数 $s=\mathrm{clip}(0.6\,\text{liberty}+0.4\,\text{pressure},-1,1)$，并对每个位置计算响应 $\phi_{c}(s)=\exp\Big(-\frac{(s-c)^2}{2\sigma^2}\Big)$。
+    \item 与动作掩码结合的局部特征：例如 $\text{action\_mask}_{\text{board}}\odot s$。
+    \item 全局统计量：占据率、局部得分的均值/方差等。
+\end{itemize}
+
+对于模型学习棋盘局面的策略和价值的好处包括：
+
+\begin{itemize}
+    \item \textbf{引入非线性}：通过引入多项式与交互项，使线性模型能直接表达常见的非线性格局。
+    \item \textbf{全局/局部协同}：全局统计量提供宏观估计，局部分数则为策略提供细节信息，二者协同提升模型表达力。
+    \item \textbf{与动作掩码结合}：增强模型对合法动作的敏感性，提升策略质量。
+\end{itemize}
+
+实验验证方法：其余参数不变，使用环境变量切换是否使用基函数。
+
+\begin{verbatim}
+# 基线
+USE_BASIS=0 python alphazero_parallel.py
+
+# 基函数版本
+USE_BASIS=1 python alphazero_parallel.py
+\end{verbatim}
+
+实验结果如下：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{eval_vs_random_2.png}
+\end{figure}
+
+训练满 50 轮后，基函数版本的胜率和不输率优于基线版本，说明引入基函数对提升模型性能有正向作用；但两者差距不大，可能与线性模型的表达能力有限有关。
+
+\section{附加题}
+
+在 \texttt{GUI} 目录下完成了图形化交互界面，实现了以下功能：
+
+\begin{itemize}
+    \item 提供可直接交互的棋盘界面（鼠标点击落子）。
+    \item 接入训练好的 AI checkpoint 进行自动应手。
+    \item 完整支持胜负判定与对局重置。
+\end{itemize}
+
+\subsection{界面与交互设计}
+
+采用 Tkinter 实现图形界面，主要交互元素包括：
+
+\begin{itemize}
+    \item 7x7 棋盘画布：支持鼠标落子、最近交叉点吸附。
+    \item 状态栏：显示当前行棋方、人机执子方、估计比分和最近一步信息。
+    \item 控制按钮：\texttt{Reset (Human Black)}、\texttt{Reset (Human White)}、\texttt{PASS}、\texttt{Exit}。
+\end{itemize}
+
+交互流程为：人类点击落子 $\rightarrow$ 合法性检查 $\rightarrow$ 更新棋盘与状态 $\rightarrow$ AI 自动应手。若出现非法点击（占位、自杀点、劫点等），界面会给出提示并保持当前局面不变。
+
+\subsection{规则引擎与胜负判定}
+
+直接调用 \texttt{code2/env/go/go\_env.py} 中的 \texttt{GoGame}，与训练代码共享同一套规则与胜负判定逻辑。此外，在 GUI 适配层中补充了一个终局条件：若某一方不存在任何非 \texttt{PASS} 合法着法，则立即结束对局。
+
+\subsection{AI 接入与 checkpoint 读取}
+
+AI 在 \texttt{ai\_agent.py} 中实现，固定读取：
+\begin{center}
+\texttt{code2/checkpoint/linear\_7x7\_exfeat\_basis/best.pth.tar}
+\end{center}
+
+加载方式为复用 \texttt{code2/model} 中的线性模型与基函数模块：
+
+\begin{itemize}
+    \item 使用与训练一致的输入维度（7x7 \texttt{extra\_feature} 对应 247 维）。
+    \item 对当前局面构造 canonical observation，再由 checkpoint 输出策略分布和价值估计。
+    \item 根据合法动作掩码筛选动作，选择最高分合法着法作为 AI 行动。
+\end{itemize}
+
+\subsection{文件组织与运行方式}
+
+相关文件如下：
+
+\begin{itemize}
+    \item \texttt{go\_engine.py}：\texttt{GoGame} 适配层。
+    \item \texttt{ai\_agent.py}：checkpoint AI 封装。
+    \item \texttt{go\_gui.py}：图形界面与事件循环。
+\end{itemize}
+
+运行 GUI：
+
+\begin{verbatim}
+python go_gui.py
+\end{verbatim}
+
+\end{document}

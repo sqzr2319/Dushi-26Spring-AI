@@ -1,0 +1,219 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage{ctex}
+\usepackage{amsmath}
+
+% 字体设置
+\usepackage{fontspec}
+\usepackage{xeCJK}
+
+% 在导言区添加以下内容（文档开头处）
+\usepackage{listings}
+\usepackage{xcolor}
+
+\usepackage{graphicx}
+
+\usepackage{url}
+
+\usepackage{fancyhdr}
+
+% 配置listings包
+\lstset{
+    breaklines=true,           % 自动换行
+    breakatwhitespace=false,   % 允许在任何位置换行，不仅是空白处
+    numbers=none,              % 不显示行号
+    basicstyle=\ttfamily\small, % 基本样式使用等宽字体
+    commentstyle=\color[RGB]{0,128,0},  % 注释样式 - 绿色
+    keywordstyle=\color[RGB]{0,0,255},  % 关键词样式 - 蓝色
+    stringstyle=\color[RGB]{163,21,21}, % 字符串样式 - 红棕色
+    numberstyle=\color[RGB]{9,134,88},  % 数字样式 - 绿色
+    identifierstyle=\color{black},      % 标识符样式
+    showstringspaces=false,     % 不显示字符串中的空格
+    tabsize=4,                  % tab为4个空格
+    emphstyle=\color[RGB]{38,127,153}, % 强调样式 - 青色(类型)
+}
+
+% 为C++代码定义专门的样式
+\lstdefinestyle{cpp}{
+    language=C++,
+    morekeywords={constexpr, nullptr, auto, noexcept, static_assert, 
+                  emplace, sorted_unique_t, sorted_t}
+}
+
+\setmonofont{Consolas}
+
+\setCJKmainfont{黑体}
+\setCJKsansfont{黑体}
+\setCJKmonofont{黑体}
+
+\begin{document}
+
+\pagenumbering{roman}
+
+\sloppy
+
+\setcounter{tocdepth}{2}
+
+\pagenumbering{arabic}  % 切换到阿拉伯数字页码并重置为1
+\setcounter{page}{1}
+
+\section{简答题}
+
+1. 不一定。假设状态空间图共 4 个节点，1、2、3 组成单向有向环，2 有一条边指向 4。起点在 1，终点在 4。逐步执行算法时有：
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        轮次 & expanded & frontier & unexplored \\
+        \hline
+        1 & / & \underline{1} & 2,3,4 \\
+        2 & 1 & \underline{2} & 3,4 \\
+        3 & 1,2 & \underline{3},4 & / \\
+        4 & 1,2,3 & \underline{1},4 & / \\
+        \hline
+    \end{tabular}
+\end{table}
+
+这样就会陷入死循环，无法找到终点 4。改进方法是记录一个探索集，不重复经过节点。（即采用图搜索）
+
+2. 时间和空间复杂度都是 $O(b^d)$。可能有两个原因：一，空间的瓶颈更容易达到。比如 $b^d=10^9$，$10^9$ 次运算只需要几秒钟，但 $10^9$ 个字节已经需要 1G 空间；二，所需空间太大时高速缓存效率会降低，这会进一步增加时间复杂度。
+
+3. 所有边的代价都是一个相同的正数 $c$ 时。这样每个节点到根的 cost 就是 $c$ 倍的深度，因此扩展顺序和按深度的 BFS 相同。
+
+4. 不能有负边。假设状态空间图共 3 个节点，12、13、32 边代价分别为 1、2、-2。起点在 1，终点在 2。执行 UCS 时，第一步找到 2 后就会结束，但并没有找到最短路径 1-3-2。
+
+5. DFS 相较 BFS 的最大优势在于其 $O(bd)$ 的空间复杂度；BFS 相较 DFS 的优势在于其最优性，且时间复杂度 $O(b^d)$ 优于 $O(b^m)$。
+
+\section{计算题}
+
+1. 将终点从 frontier 集合中移出时，expanded 集合中包含所有深度为 0-4 的节点，frontier 集合中包含除终点外所有深度为 4 的节点的孩子。故生成的节点数一共为：
+
+\begin{equation}
+    3^0+3^1+3^2+3^3+3^4+(3^4-1)\times 3=360
+\end{equation}
+
+2. 搜索到终点时，expanded 集合中包含所有深度为 0-4 的节点和除终点外所有深度为 0-4 的节点的两层孩子。故生成的节点数一共为：
+
+\begin{equation}
+    3^0+3^1+3^2+3^3+3^4+(3^4-1)\times (3^1+3^2)=1081
+\end{equation}
+
+存在常数 $c=b$，使得 $\forall m,T(m)\leq c\cdot b^m$，因此 $T(m)=O(b^m)$。
+
+3. 节点序列如下：
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|c|}
+        \hline
+        节点 & S & A & B & C & G \\
+        \hline
+        $g(n)$ & 0 & 1 & 3 & 4 & 6 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+最终路径：S → A → B → C → G，总代价为 6。
+
+\section{证明题}
+
+1. 考虑当 T 即将取出边缘集时，最优路径上位于边缘集中的点 n*。算法选择 T 而非 n*，说明 $g(T)+h(T)=g(T)\leq g(n^*)+h(n^*)$，又 $h^*(S)=g(n^*)+h^*(n^*)$，故 $g(T)\leq h^*(S)+(h(n^*)-h^*(n^*))\leq h^*(S)+C1$。
+
+2. 同样考虑 n*。有 $g(T)\leq h^*(S)+(h(n^*)-h^*(n^*))\leq h^*(S)+(C2-1)h^*(n^*)\leq h^*(S)+(C2-1)h^*(S)=C2\cdot h^*(S)$。最后一个不等号由边的非负性保证。
+
+\section{N 皇后问题与搜索算法}
+
+1. 代码见 backtracking.py。运行结果：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{image1.png}
+\end{figure}
+
+2. 代码见 local\_search.py。运行结果：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{image2.png}
+\end{figure}
+
+\section{蒙特卡洛树搜索}
+
+1. 先手没有必胜策略；后手能保证不输。
+
+2. 代码见 uct\_mcts.py。
+
+3. 运行结果：
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{image3.png}
+    
+    \includegraphics[width=0.8\textwidth]{image4.png}
+    
+    \includegraphics[width=0.8\textwidth]{image5.png}
+\end{figure}
+
+4. 观察到 C 取 0.1 时，策略概率数组分布集中，且随着对局进行越发集中；C 取 5.0 时，对局从始至终概率策略分布都较均匀。C 的取值衡量 MCTS 在探索和利用间的权衡，C 越大越倾向于探索，C 越小越倾向于利用。C 取 0.1 时，MCTS 更倾向于利用当前的搜索结果，因此策略概率分布更集中；C 取 5.0 时，MCTS 更倾向于探索，因此策略概率分布更均匀。
+
+5. 选取 n\_rollout=7 和 n\_search=64 时，UCTPlayer 无论先后手都以 100:0 战胜 RandomPlayer，200 场对局共用时约 49 分钟。n\_search 决定每次输出最终策略前扩展的节点数，与质量正相关；n\_rollout 决定单次扩展的模拟次数，与方差负相关，不太小即可。MCTS 的搜索耗时则与两者的乘积成正比。
+
+6. 代码见 alpha\_beta\_search.py、uct\_mcts.py。运行结果：
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image6.png}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image7.png}
+    \end{minipage}
+    
+    \vspace{1em}
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image8.png}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image9.png}
+    \end{minipage}
+    
+    \vspace{1em}
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image10.png}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{image11.png}
+    \end{minipage}
+\end{figure}
+
+\section{理解 AlphaZero}
+
+1. 可能有以下几点原因：一，MCTS 易于并行化，适合利用 GPU 等硬件加速；二，MCTS 多次模拟可以平滑掉神经网络的误差，AlphaBeta 则更依赖评估函数的准确性；三，MCTS 可以利用价值网络和策略网络引导搜索（见下 PUCT）。
+
+2. PUCT 在节点 s 选择动作 a 的规则是：
+
+\begin{equation}
+a_t = \arg\max_a \left( Q(s,a) + U(s,a) \right)
+\end{equation}
+
+其中 $Q(s,a)$ 为利用项，使用 MCTS 模拟与价值网络评估的结果计算得到；$U(s,a)$ 为探索项，定义为：
+
+\begin{equation}
+U(s,a) = C(s) \cdot P(s,a) \cdot \frac{\sqrt{N(s)}}{1 + N(s,a)}
+\end{equation}
+
+其中 $P(s,a)$ 是神经网络输出的先验概率，$C(s)$ 是动态调整的探索系数，定义为：
+
+\begin{equation}
+C(s) = \log\left(\frac{1 + N(s) + c_{\text{base}}}{c_{\text{base}}}\right) + c_{\text{init}}
+\end{equation}
+
+可见，PUCT 与 UCT 的区别主要在于引入了价值网络和策略网络决定的 $Q(s,a)$ 和 $P(s,a)$ 以及动态调整的探索系数 $C(s)$。另外探索项的形式也有所不同。
+
+\end{document}
