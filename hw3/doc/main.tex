@@ -173,6 +173,8 @@ python train.py --do-rollout --rollout_max_steps 16 \
 
 每条 rollout 的逐步 MSE 和所有轨迹的平均误差趋势如下：
 
+\newpage
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.8\textwidth]{rollout_error_accumulation.png}
@@ -186,6 +188,8 @@ python train.py --do-rollout --rollout_max_steps 16 \
     \centering
     \includegraphics[width=0.8\textwidth]{rollout_state_comparison_episode_000.png}
 \end{figure}
+
+\newpage
 
 可见，预测轨迹中门闩、门轴角度和开门标记随着时间步推进逐渐偏离真实值，尤其是门闩和门轴相关维度出现了单调漂移。这说明当前模型已经学习到了一定的局部状态转移规律，但长时间预测仍然不够稳定。该现象是 world model 中较典型的 exposure bias：训练时模型主要看到真实历史状态，测试 rollout 时却看到自己生成的历史状态，因此即使单步误差不大，多步预测仍然可能迅速偏离真实轨迹。
 
@@ -241,6 +245,8 @@ python visualize.py --rollout_dir rollout_outputs \
     \includegraphics[width=0.8\textwidth]{rollout_state_comparison_improved.png}
 \end{figure}
 
+\newpage
+
 \section{深度学习与 AlphaZero}
 
 \subsection{}
@@ -294,6 +300,8 @@ python visualize.py --rollout_dir rollout_outputs \
     \caption{\texttt{MyNet} 的三残差卷积块策略--价值网络结构。}
 \end{figure}
 
+\newpage
+
 这样设计的理由是：围棋落子价值依赖局部空间结构，如相邻棋子、局部连接等。相比直接把棋盘展平成向量的 MLP，卷积层通过局部感受野和参数共享更自然地提取二维棋盘特征。
 
 \subsection{}
@@ -310,36 +318,15 @@ python visualize.py --rollout_dir rollout_outputs \
     \includegraphics[width=0.8\textwidth]{elo1.png}
 \end{figure}
 
+\newpage
+
 \subsection{}
 
-代码见 \texttt{pit\_puct\_mcts.py}。对局结果如下：
+代码见 \texttt{pit\_puct\_mcts.py}。对局结果如上。
 
 \begin{figure}
     \centering
     \includegraphics[width=0.8\textwidth]{image.png}
 \end{figure}
-
-\subsection{*附加题}
-
-根据前三次作业，已有结论：
-
-\begin{itemize}
-    \item ResNet 强于 MLP。
-    \item Linear 强于 UCTMCTS。
-    \item AlphaBetaHeuristic 强于 UCTMCTS。
-    \item UCTMCTS 强于 AlphaBeta。
-    \item 上述所有模型强于 Random。
-\end{itemize}
-
-还需要进行以下两组实验以确定所有模型之间的相对强弱关系：
-
-\begin{itemize}
-    \item MLP vs Linear
-    \item Linear vs AlphaBetaHeuristic
-\end{itemize}
-
-另外，本人的围棋水平约为 10 级（仅上过一学期清华的围棋课），执黑与 ResNet 对局时大多数情况下能把 ResNet 吃到一个子都不剩；执白时即使不贴目也能轻松取胜。可见在当前的计算资源花销下 AI 模型的水平仍然远低于人类初学者。
-
-
 
 \end{document}
