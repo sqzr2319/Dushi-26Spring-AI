@@ -1,0 +1,286 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage{ctex}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{float}
+\usetikzlibrary{arrows.meta,positioning}
+\newlength{\listsepval}
+\setlength{\listsepval}{0.5\baselineskip}
+\setlist[itemize,enumerate]{itemsep=\listsepval, parsep=0pt, topsep=0pt, partopsep=0pt}
+\setlength{\parskip}{\listsepval}
+\setmonofont{Consolas}
+\lstdefinestyle{pythoncode}{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{teal},
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single
+}
+\lstdefinestyle{generatedtext}{
+    basicstyle=\small,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    backgroundcolor=\color{gray!8},
+    xleftmargin=1em,
+    xrightmargin=1em
+}
+\lstdefinestyle{terminallog}{
+    basicstyle=\ttfamily\scriptsize,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    backgroundcolor=\color{black!6},
+    rulecolor=\color{black!35},
+    xleftmargin=1em,
+    xrightmargin=1em
+}
+
+
+
+\begin{document}
+
+\sloppy
+\allowdisplaybreaks
+
+\section{简答题}
+
+\subsection{}
+
+根据 Bayes 公式，最大后验估计 $\hat{\theta}=\arg\max_{\theta} \log p(\theta|D) = \arg\max_{\theta} \log p(D|\theta) + \log p(\theta)$。可见 MAP 相比 MLE，除了数据的似然还要加上参数的先验信息。若 $p(\theta)\propto \exp(-\lambda ||\theta||_2^2)$，则 $\hat{\theta}=\arg\min_{\theta} -\log p(D|\theta) + \lambda ||\theta||_2^2$，相当于在损失函数中加入 $L_2$ 正则项。当数据量非常大时，$\log p(D|\theta)=\sum_{i=1}^N \log p(x_i|\theta)$ 会占主导，MAP 和 MLE 的结果趋于一致。
+
+\subsection{}
+
+因为不同文档通常有不同的主题比例。统计意义体现在把文档看成从同一个总体中抽取出来的样本（因为每篇文档的主题比例来自同一个先验分布），但也允许不同文档有所侧重。表达能力体现在能表现文档间的内容差异。
+
+\subsection{}
+
+直接最大化似然需要计算 $\arg\max_\theta p_\theta(x)=\int p_\theta(x|z)p(z)\mathrm{d}z$，但由于 $p_\theta(x|z)$ 是用神经网络近似的，这个积分不好计算。重参数化技巧把训练过程中采样 $z\sim q_\phi(z|x)$ 改为采样 $z=\mu_\phi(x)+\sigma_\phi(x)\odot \epsilon,\epsilon\sim \mathcal{N}(0,I)$，把随机性从 $z$ 转移到 $\epsilon$，使得 $\theta$ 和 $\phi$ 的梯度可以通过链式法则直接计算，解决了梯度反传困难的问题。
+
+\section{解答题}
+
+\subsection{朴素贝叶斯网络}
+
+\subsubsection{}
+
+\begin{equation*}
+    \Theta_{C=c}=\frac{1}{M}\sum_{i=1}^M \mathbb{I}_{c_i=c}
+\end{equation*}
+
+\begin{equation*}
+    \Phi_{X_j=1|C=c}=\frac{\sum_{i=1}^M \mathbb{I}_{c_i=c,x_{ij}=1}}{\sum_{i=1}^M \mathbb{I}_{c_i=c}}
+\end{equation*}
+
+\subsubsection{}
+
+\begin{align*}
+    \hat{\Theta_{C}}&=\arg\max_{\Theta_C} \sum_{i=1}^M \log p(D_i|\Theta_C)+\log p(\Theta_C)\\&=\arg\max_{\Theta_C} \sum_{i=1}^M \log\Theta_{C=c_i}+\sum_{c=1}^K (\alpha_{C=c}-1)\log\Theta_{C=c}-\log Z\\&=\arg\max_{\Theta_C} \sum_{c=1}^K (N_c+\alpha_{C=c}-1)\log\Theta_{C=c}
+\end{align*}
+
+其中 $N_c=\sum_{i=1}^M \mathbb{I}_{c_i=c}$。注意到 MLE 中，
+
+\begin{equation*}
+    \hat{\Theta_{C=c}}=\arg\max_\Theta \sum_{i=1}^K N_c \log\Theta_{C=c}
+\end{equation*}
+
+MAP 相当于在 MLE 的基础上把每个类别的样本数 $N_k$ 加上了一个平滑项 $\alpha_{C=k}-1$。因此
+
+\begin{equation*}
+    \hat{\Theta_{C=c}}=\frac{N_c+\alpha_{C=c}-1}{\sum_{c=1}^K (N_c+\alpha_{C=c}-1)}
+\end{equation*}
+
+同理，
+
+\begin{align*}
+    \hat{\Phi_{X_j|C=c}}&=\arg\max_{\Phi_{X_j|C=c}} \sum_{i=1}^M \log \Phi_{X_j=x_{ij}|C=c}+\sum_{k=1}^2 (\alpha_{x_j=k|C=c}-1)\log\Phi_{x_j=k|C=c=c}-\log Z\\&=\arg\max_{\Phi_{X_j|C=c}} \sum_{k=1}^2 (N_{c,X_j=k}+\alpha_{x_j=k|C=c}-1)\log\Phi_{x_j=k|C=c=c}
+\end{align*}
+
+其中 $N_{c,X_j=k}=\sum_{i=1}^M \mathbb{I}_{c_i=c,x_{ij}=k}$。因此
+
+\begin{equation*}
+    \hat{\Phi_{X_j=1|C=c}}=\frac{N_{c,X_j=1}+\alpha_{x_j=1|C=c}-1}{\sum_{k=1}^2 (N_{c,X_j=k}+\alpha_{x_j=k|C=c}-1)}
+\end{equation*}
+
+\subsubsection{}
+
+(a) 
+
+\begin{align*}
+    J(\Theta_C,\Phi_{X_{1,\cdots,N}|C={1,\cdots,K}})&=\sum_{i=1}^M \log p(x_i|\Theta_C,\Phi_{X_{1,\cdots,N}|C={1,\cdots,K}})\\&=\sum_{i=1}^M \log \sum_{c=1}^K \Theta_{C=c} \prod_{j=1}^N \Phi_{X_j=x_{ij}|C=c}
+\end{align*}
+
+(b)
+
+由参数初始值显然得 $q^*(z_i=c)=p(z_i=c|x_i,\theta)=\frac{1}{K}$。因此 M 步有：
+
+\begin{equation*}
+    \hat{\Theta_{C}},\hat{\Phi_{X_{1,\cdots,N}|C={1,\cdots,K}}}=\arg\max_{\Theta_C,\Phi_{X_{1,\cdots,N}|C={1,\cdots,K}}} \sum_{i=1}^M \sum_{c=1}^K \frac{1}{K} \left[\log \Theta_{C=c} + \sum_{j=1}^N \log \Phi_{X_j=x_{ij}|C=c}\right]
+\end{equation*}
+
+即
+
+\begin{equation*}
+    \hat{\Theta_{C}}=\arg\max_{\Theta_C} \sum_{c=1}^K \frac{1}{K}\log \Theta_{C=c},\quad \sum_{c=1}^K \frac{1}{K}\log \Theta_{C=c}\leq \log \sum_{c=1}^K \frac{1}{K} \Theta_{C=c}\ (\text{Jensen's inequality})
+\end{equation*}
+
+当且仅当 $\Theta_{C=1}=\cdots=\Theta_{C=K}$ 时取等号。又因为 $\sum_{c=1}^K \Theta_{C=c}=1$，所以 $\hat{\Theta_{C=c}}=\frac{1}{K}$。
+
+类似地，
+
+\begin{align*}
+    \hat{\Phi_{X_j|C=c}}&=\arg\max_{\Phi_{X_j|C=c}} \sum_{i=1}^M \log \Phi_{X_j=x_{ij}|C=c}\\&=\arg\max_{\Phi_{X_j|C=c}} \sum_{k=1}^2 \frac{N_{X_j=k}}{M}\log \Phi_{X_j=k|C=c}
+\end{align*}
+
+其中 $N_{X_j=k}=\sum_{i=1}^M \mathbb{I}_{x_{ij}=k}$。注意到 $\sum_{k=1}^2 \frac{N_{X_j=k}}{M}\log \Phi_{X_j=k|C=c}$ 是 $\frac{N_{X_j=k}}{M}$ 和 $\Phi_{X_j=k|C=c}$ 的负交叉熵，当且仅当 $\Phi_{X_j=k|C=c}=\frac{N_{X_j=k}}{M}$ 时取最大值。因此 $\hat{\Phi_{X_j=k|C=c}}=\frac{N_{X_j=k}}{M}$。
+
+(c)
+
+第一次迭代后仍然有 $\Theta_C$ 为均匀分布且 $\Phi_{X_j|C=c}$ 与 $c$ 无关，因此仍然有 $q^*(z_i=c)=p(z_i=c|x_i,\theta)=\frac{1}{K}$。M 步计算过程与第一次迭代完全相同，因此第二次迭代后 $\Theta_C$ 和 $\Phi_{X_j|C=c}$ 不变，即 EM 算法经过一次迭代后就收敛了。
+
+\subsection{变分自编码机}
+
+\subsubsection{}
+
+\begin{equation*}
+    p(x|c)=\int p(x|z,c)p(z)\mathrm{d}z
+\end{equation*}
+
+\subsubsection{}
+
+概率图模型为：$z\rightarrow x\leftarrow c$。可见给定 $x$ 后，$z$ 和 $c$ 关于 $x$ 不条件独立，因此需要建模 $q_\phi(z|x,c)$。
+
+\subsubsection{}
+
+\begin{equation*}
+    \mathcal{L}_{\text{ELBO}}(x,c;\phi,\theta)=\mathbb{E}_{q_\phi(z|x,c)}[-\log p_\theta(x|z,c)]+\text{KL}(q_\phi(z|x,c)||p(z))
+\end{equation*}
+
+\subsubsection{}
+
+可以对类别标签进行 one-hot 编码后拼接入 $x$ 和 $z$ 得到 $\hat{x}\in R^{d+k}$ 和 $\hat{z}\in R^{d^\prime+k}$，再把 $\hat{x}$ 和 $\hat{z}$ 分别输入 Encoder 和 Decoder。
+
+\subsubsection{}
+
+将浅层与深层的特征图在通道上进行拼接一方面为梯度提供了更短路径，稳定了训练过程；另一方面有效结合了浅层的细节信息和深层的语义信息，提升了生成图像的质量。
+
+\section{图像生成: Diffusion Models}
+
+\subsection{走进扩散模型}
+
+见 \texttt{diffusion\_samplers.py} 中的 \texttt{sample\_forward} 函数。
+
+\subsection{扩散模型的训练与推理}
+
+使用 \texttt{README.md} 中的指令进行训练、推理与可视化。生成图像网格如下：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{diffusion_ddpm_samples.png}
+\end{figure}
+
+去噪过程可视化结果如下：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{denoising_grid.png}
+\end{figure}
+
+\subsection{为扩散模型加入条件}
+
+见 \texttt{unified\_model/models/unet.py} 中 \texttt{ConditionalUNet} 类的 \texttt{forward} 函数。
+
+\subsection{条件扩散模型的训练与推理}
+
+使用 \texttt{README.md} 中的指令进行训练、推理、可视化与评测。条件生成结果如下：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{sample.png}
+\end{figure}
+
+条件去噪过程可视化图像如下：
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{denoising_conditional.png}
+\end{figure}
+
+每个类别的 FID 分数如下：
+
+\begin{lstlisting}[style=terminallog]
+FID score for 10 classes: [ 40.00537   32.908337  87.37749   83.98262  122.0679   229.76343   113.66471  147.40793  103.11109  100.22153 ]
+\end{lstlisting}
+
+\section{文生图扩散模型}
+
+\subsection{理解推理流程}
+
+\texttt{CLIPTokenizer} 和 \texttt{CLIPTextModel} 负责把用户输入的文本提示词转换为扩散模型可以使用的条件表示。脚本中 \texttt{encode\_prompt} 会分别处理 \texttt{prompt} 和 \texttt{negative\_prompt}：tokenizer 先把字符串补齐、截断并编码为固定长度的 token id，随后 text encoder 将这些 token id 映射为上下文向量，得到正向文本条件 \texttt{text\_emb} 和无条件或负向条件 \texttt{uncond\_emb}，作为 cross-attention 的 \texttt{encoder\_hidden\_states} 传入 UNet。
+
+\texttt{UNet2DConditionModel} 是每一步去噪的核心网络。推理从随机 latent 开始，在每个 scheduler 给出的时间步上，先调用 \texttt{scheduler.scale\_model\_input} 对当前 noisy latent 做尺度调整，再把 latent、时间步 \texttt{t} 和文本条件 embedding 一起输入 UNet。UNet 通过时间步信息判断当前噪声强度，并通过 cross-attention 读取文本条件，输出对当前 latent 中噪声方向的预测。
+
+\texttt{DPMSolverMultistepScheduler} 负责管理反向扩散的时间步和 latent 更新规则。它先通过 \texttt{set\_timesteps} 根据设定的推理步数生成离散时间步，并用 \texttt{init\_noise\_sigma} 设置初始随机 latent 的尺度。在每次循环中，scheduler 根据 UNet 给出的噪声预测、当前时间步和当前 latent，调用 \texttt{step} 计算上一个时间步的 \texttt{prev\_sample}。
+
+\texttt{AutoencoderKL} 负责把最终 latent 解码回 RGB 图像。模型会先在 VAE 压缩后的 latent 空间中生成，因此推理循环结束时得到的仍然是低维 latent。脚本中的 \texttt{latents\_to\_pil} 会先除以 VAE 的 \texttt{scaling\_factor} 恢复训练时使用的 latent 尺度，再调用 \texttt{vae.decode} 得到图像张量，最后把数值范围从模型输出的近似 $[-1,1]$ 转换到 $[0,1]$ 并保存为 PIL 图像。
+
+\subsection{完成并实验 CFG}
+
+见 \texttt{text\_to\_image.py} 中 \texttt{TODO: CFG Implementation} 部分。
+
+\subsection{运行文生图模型}
+
+使用 \texttt{README.md} 中的指令运行文生图模型。prompt 为 \texttt{"an apple, 4k"}，随机种子为 0，step 数为 15，CFG 数值分别取 1.0、3.0、7.5 和 12.0。生成的图像如下：
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{an_apple_4k_1.0.png}
+        \par \texttt{guidance\_scale = 1.0}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{an_apple_4k_3.0.png}
+        \par \texttt{guidance\_scale = 3.0}
+    \end{minipage}
+
+    \vspace{0.8em}
+
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{an_apple_4k_7.5.png}
+        \par \texttt{guidance\_scale = 7.5}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{an_apple_4k_12.0.png}
+        \par \texttt{guidance\_scale = 12.0}
+    \end{minipage}
+\end{figure}
+
+可见，随着 \texttt{guidance\_scale} 的增大，提示词匹配程度、颜色饱和度和过锐化明显提升；从图像多样性看，低 CFG 保留了更多随机生成空间，如 1.0 时除苹果外还生成了花、盒子和墙面等额外元素；从伪影看，高 CFG 出现了更多不自然纹理。
+
+\end{document}

@@ -89,17 +89,29 @@ p(-a|+c,-d)&=\tfrac{p(+c|-a,-d)p(-a)p(-d)}{p(+c,-d)}\\&=\tfrac{(p(+c,+b|-a,-d)p(
 
 \section{变量消除法}
 
-(a)
+(a) $\tau_h=\sum_{h} P(h|a)=1$，剩余 $P(e),P(b),P(a|e,b),P(w|a)$；
 
-(b)
+$\tau_{b}=\sum_{b} P(a|e,b)P(b)=\sum_{b} P(a|e,b)P(b|e)=P(a|e)$（因为 $B,E$ 独立），剩余 $P(e),\tau_{b},P(w|a)$；
 
-(c)
+$\tau_{a}=\sum_{a} \tau_b P(w|a)=\sum_{a} P(a|e)P(w|a)=\sum_{a} P(a|e)P(w|e,a)=\sum_{a} P(w|e)=P(w|e)$（因为 $W$ 与 $E$ 关于 $A$ 条件独立），剩余 $P(e),\tau_{a}$。
+
+(b) $P(E=e|W=w)=\frac{P(E=e,W=w)}{P(W=w)}=\frac{P(W=w|E=e)P(E=e)}{\sum_{e} P(W=w|E=e)P(E=e)}=\frac{\tau_{a}P(e)}{\sum_{e} \tau_{a}P(e)}$。
+
+(c) 由于 $E,W$ 已被观测，故中间因子 $\tau_{b}=P(a|e)$ 有2种取值需要维护，$\tau_{a}=P(w|e)$ 有1种取值需要维护。
+
+改用顺序 $A\to B\to H$：$\tau_a=\sum_{a} P(a|e,b)P(h|a)P(w|a)$，剩余 $P(e),P(b),\tau_a$；
+
+$\tau_b=\sum_{b} \tau_a P(b)=\sum_{b}\sum_{a} P(b)P(a|e,b)P(h|a)P(w|a)=\sum_{b}\sum_{a} P(b|e)P(a|e,b)P(h|a)P(w|a)=\sum_{b}\sum_{a} P(a|e)P(h|a)P(w|a)=\sum_{a} P(a|e)P(h|a)P(w|a)$，剩余 $P(e),\tau_b$；
+
+$\tau_h=\sum_{h} \tau_b=\sum_{h}\sum_{a} P(a|e)P(h|a)P(w|a)=\sum_{h}\sum_{a} P(a|e)P(h|a,e)P(w|a)=\sum_{h}\sum_{a} P(h|e)P(w|a)=\sum_{a} P(w|a)$，剩余 $P(e),\tau_h$。
+
+由于 $E,W$ 已被观测，故中间因子 $\tau_a=\sum_{a} P(a|e,b)P(h|a)P(w|a)$ 有4种取值需要维护，$\tau_b=\sum_{a} P(a|e)P(h|a)P(w|a)$ 有2种取值需要维护，$\tau_h=\sum_{a} P(w|a)$ 有1种取值需要维护。
 
 \section{朴素贝叶斯}
 
-(a)
+(a) \begin{align*}&P(Y=1|X_1=0,X_2=1,X_3=1)\\&=\tfrac{P(X_1=0,X_2=1,X_3=1|Y=1)P(Y=1)}{P(X_1=0,X_2=1,X_3=1|Y=1)P(Y=1)+P(X_1=0,X_2=1,X_3=1|Y=0)P(Y=0)}\\&=\tfrac{P(X_1=0|Y=1)P(X_2=1|Y=1)P(X_3=1|Y=1)P(Y=1)}{P(X_1=0|Y=1)P(X_2=1|Y=1)P(X_3=1|Y=1)P(Y=1)+P(X_1=0|Y=0)P(X_2=1|Y=0)P(X_3=1|Y=0)P(Y=0)}\\&=\tfrac{0.25\cdot 0.5\cdot 0.75\cdot 4/9}{0.25\cdot 0.5\cdot 0.75\cdot 4/9+0.8\cdot 0.2\cdot 0.2\cdot 5/9}\\&=70.09\%\end{align*}
 
-(b)
+(b) \begin{align*}P(Y=1|X_2=1,X_3=1)&=\tfrac{P(X_2=1|Y=1)P(X_3=1|Y=1)P(Y=1)}{P(X_2=1|Y=1)P(X_3=1|Y=1)P(Y=1)+P(X_2=1|Y=0)P(X_3=1|Y=0)P(Y=0)}\\&=\tfrac{0.5\cdot 0.75\cdot 4/9}{0.5\cdot 0.75\cdot 4/9+0.2\cdot 0.2\cdot 5/9}\\&=88.24\%\end{align*}
 
 \section{编程题：语言模型}
 
@@ -175,7 +187,7 @@ if iter_num % log_interval == 0:
 
 \section{编程题：从零构建基于大语言模型的自动编程智能体}
 
-代码见 \texttt{deepseek\_n\_queens\_agent.py}。终端执行 Log 如下：
+代码见 \texttt{deepseek\_n\_queens\_agent.py}。补全的 Python 源代码见 \texttt{n\_queens/backtracking.py} 和 \texttt{n\_queens/local\_search.py}。终端执行 Log 如下：
 
 \begin{lstlisting}[style=terminallog]
 (AI-hw1) sqzr2319@sqzr2319:/mnt/c/Files/GitHub/Courses/Dushi-26Spring-AI/hw4/coding_agent$ python3 deepseek_n_queens_agent.py
